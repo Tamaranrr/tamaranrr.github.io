@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scrape Scope · Comparador de Arriendos por Scraping</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="scrape-scope.css"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useMemo, useCallback } = React;
+
+// ─── DATOS BASE ────────────────────────────────────────────────────────────
+
+const PORTAL_COLORS = {
+  "Fincaraíz":      "#0d9488",
+  "Metrocuadrado":  "#2563eb",
+  "Airbnb":         "#f43f5e",
+  "Booking":        "#1d4ed8",
+  "Ciencuadras":    "#f59e0b",
+  "Arriendo.com":   "#7c3aed",
+};
+
+const INITIAL_PORTALES = [
+  { id:"fincaraiz",     nombre:"Fincaraíz",     status:"activo",     lastMin:12, listings:145 },
+  { id:"metrocuadrado", nombre:"Metrocuadrado", status:"activo",     lastMin:8,  listings:132 },
+  { id:"airbnb",        nombre:"Airbnb",        status:"activo",     lastMin:25, listings:98  },
+  { id:"booking",       nombre:"Booking",       status:"error",      lastMin:187, listings:0   },
+  { id:"ciencuadras",   nombre:"Ciencuadras",   status:"bloqueado",  lastMin:63, listings:76  },
+  { id:"arriendo",      nombre:"Arriendo.com",  status:"activo",     lastMin:5,  listings:110 },
+];
+
+const STATUS_LABEL = { activo:"Activo", error:"Error", bloqueado:"Bloqueado temporalmente" };
+
+const TIPOS = ["Apartamento","Casa","Aparta-estudio","Loft"];
+const CIUDADES = ["Bogotá","Medellín","Envigado","Poblado","Laureles","Chapinero"];
+
+const RAW_LISTINGS = [
+  { id:1,  titulo:"Apartamento con vista en Chapinero Alto",      ciudad:"Chapinero", tipo:"Apartamento",     portal:"Fincaraíz",     precio:2100000, prev:2050000 },
+  { id:2,  titulo:"Apto remodelado cerca a la 72",                ciudad:"Chapinero", tipo:"Apartamento",     portal:"Metrocuadrado", precio:2250000, prev:2380000 },
+  { id:3,  titulo:"Apartamento amoblado zona T",                  ciudad:"Chapinero", tipo:"Apartamento",     portal:"Arriendo.com",  precio:1980000, prev:1980000 },
+  { id:4,  titulo:"Apartaestudio moderno con balcón",             ciudad:"Chapinero", tipo:"Aparta-estudio",  portal:"Arriendo.com",  precio:1300000, prev:1300000 },
+  { id:5,  titulo:"Casa campestre con jardín privado",            ciudad:"Chapinero", tipo:"Casa",            portal:"Fincaraíz",     precio:6100000, prev:5950000 },
+
+  { id:6,  titulo:"Apartamento premium cerca al parque",          ciudad:"Poblado",   tipo:"Apartamento",     portal:"Airbnb",        precio:3500000, prev:3350000 },
+  { id:7,  titulo:"Loft ejecutivo con terraza",                   ciudad:"Poblado",   tipo:"Apartamento",     portal:"Booking",       precio:3800000, prev:3600000 },
+  { id:8,  titulo:"Apartamento amoblado full servicios",          ciudad:"Poblado",   tipo:"Apartamento",     portal:"Ciencuadras",   precio:3300000, prev:3300000 },
+  { id:9,  titulo:"Loft de diseño con vista a la ciudad",         ciudad:"Poblado",   tipo:"Loft",             portal:"Airbnb",        precio:3100000, prev:3100000 },
+  { id:10, titulo:"Loft compacto recién remodelado",              ciudad:"Poblado",   tipo:"Loft",             portal:"Booking",       precio:3050000, prev:3200000 },
+  { id:11, titulo:"Aparta-estudio para ejecutivos",               ciudad:"Poblado",   tipo:"Aparta-estudio",  portal:"Booking",       precio:1700000, prev:1700000 },
+  { id:12, titulo:"Aparta-estudio funcional amoblado",            ciudad:"Poblado",   tipo:"Aparta-estudio",  portal:"Ciencuadras",   precio:1650000, prev:1750000 },
+
+  { id:13, titulo:"Casa familiar con parqueadero doble",          ciudad:"Laureles",  tipo:"Casa",            portal:"Fincaraíz",     precio:4200000, prev:4450000 },
+  { id:14, titulo:"Casa de dos pisos zona residencial",           ciudad:"Laureles",  tipo:"Casa",            portal:"Metrocuadrado", precio:4500000, prev:4500000 },
+  { id:15, titulo:"Apartamento clásico cerca a la universidad",   ciudad:"Laureles",  tipo:"Apartamento",     portal:"Ciencuadras",   precio:1850000, prev:1850000 },
+
+  { id:16, titulo:"Aparta-estudio nuevo cerca al metro",          ciudad:"Envigado",  tipo:"Aparta-estudio",  portal:"Ciencuadras",   precio:1450000, prev:1500000 },
+  { id:17, titulo:"Aparta-estudio con acabados de lujo",          ciudad:"Envigado",  tipo:"Aparta-estudio",  portal:"Arriendo.com",  precio:1500000, prev:1500000 },
+  { id:18, titulo:"Casa esquinera con patio amplio",              ciudad:"Envigado",  tipo:"Casa",            portal:"Ciencuadras",   precio:3700000, prev:3700000 },
+
+  { id:19, titulo:"Loft industrial en zona rosa",                 ciudad:"Bogotá",    tipo:"Loft",             portal:"Airbnb",        precio:2800000, prev:2650000 },
+  { id:20, titulo:"Loft acogedor recién entregado",                ciudad:"Bogotá",    tipo:"Loft",             portal:"Booking",       precio:2650000, prev:2700000 },
+  { id:21, titulo:"Apartamento familiar en conjunto cerrado",      ciudad:"Bogotá",    tipo:"Apartamento",     portal:"Metrocuadrado", precio:2000000, prev:2000000 },
+  { id:22, titulo:"Apartamento con estudio independiente",         ciudad:"Bogotá",    tipo:"Apartamento",     portal:"Fincaraíz",     precio:1950000, prev:2100000 },
+  { id:23, titulo:"Apartamento amoblado cerca a oficinas",         ciudad:"Bogotá",    tipo:"Apartamento",     portal:"Airbnb",        precio:2300000, prev:2200000 },
+  { id:24, titulo:"Casa campestre con piscina comunal",            ciudad:"Bogotá",    tipo:"Casa",            portal:"Fincaraíz",     precio:5200000, prev:5000000 },
+  { id:25, titulo:"Casa de tres alcobas zona norte",                ciudad:"Bogotá",    tipo:"Casa",            portal:"Metrocuadrado", precio:5400000, prev:5400000 },
+  { id:26, titulo:"Apartamento con balcón panorámico",              ciudad:"Bogotá",    tipo:"Apartamento",     portal:"Arriendo.com",  precio:2500000, prev:2500000 },
+];
+
+const money = (n) => "$" + Math.round(n).toLocaleString("es-CO").replace(/,/g,".");
+const timeAgo = (min) => {
+  if (min < 1) return "justo ahora";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min/60);
+  return `hace ${h} h`;
+};
+
+function buildRows(base) {
+  return base.map(r => ({ ...r }));
+}
+
+function withDerived(rows) {
+  // Grupo = ciudad + tipo, para detectar "mejor precio"
+  const groups = {};
+  rows.forEach(r => {
+    const key = r.ciudad + "|" + r.tipo;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(r);
+  });
+  const bestIds = new Set();
+  Object.values(groups).forEach(g => {
+    if (g.length > 1) {
+      const min = Math.min(...g.map(x => x.precio));
+      g.forEach(x => { if (x.precio === min) bestIds.add(x.id); });
+    }
+  });
+  return rows.map(r => {
+    const variacionPct = r.prev ? ((r.precio - r.prev) / r.prev) * 100 : 0;
+    return { ...r, variacionPct, isBest: bestIds.has(r.id) };
+  });
+}
+
+// ─── COMPONENTES ─────────────────────────────────────────────────────────────
+
+function KpiCard({ icon, value, label, color, bg, dim }) {
+  return (
+    <div className="kpi-card" style={{ opacity: dim ? 0.5 : 1 }}>
+      <div className="kpi-icon" style={{ background:bg, color }}>{icon}</div>
+      <div>
+        <div className="kpi-value">{value}</div>
+        <div className="kpi-label">{label}</div>
+      </div>
+    </div>
+  );
+}
+
+function PortalRow({ p, refreshing }) {
+  return (
+    <div className="portal-row" style={{ opacity: refreshing ? 0.55 : 1, transition:"opacity 0.3s" }}>
+      <span className={`portal-dot ${p.status}`}></span>
+      <div style={{ flex:1, minWidth:0 }}>
+        <div className="portal-name">{p.nombre}</div>
+        <div className="portal-meta">Última corrida · {timeAgo(p.lastMin)}</div>
+      </div>
+      <span className={`portal-status-badge ${p.status}`}>{STATUS_LABEL[p.status]}</span>
+      <span className="portal-count">{p.listings}</span>
+    </div>
+  );
+}
+
+function BarComparison({ listings, refreshing }) {
+  const avgByPortal = useMemo(() => {
+    const acc = {};
+    listings.forEach(l => {
+      if (!acc[l.portal]) acc[l.portal] = { sum:0, count:0 };
+      acc[l.portal].sum += l.precio;
+      acc[l.portal].count += 1;
+    });
+    return Object.entries(acc)
+      .map(([portal, v]) => ({ portal, avg: v.sum / v.count }))
+      .sort((a,b) => b.avg - a.avg);
+  }, [listings]);
+
+  const max = Math.max(...avgByPortal.map(a => a.avg), 1);
+
+  return (
+    <div style={{ opacity: refreshing ? 0.5 : 1, transition:"opacity 0.3s" }}>
+      {avgByPortal.map(a => {
+        const color = PORTAL_COLORS[a.portal] || "#64748b";
+        return (
+          <div className="bar-row" key={a.portal}>
+            <div className="bar-row-top">
+              <span className="bar-portal-label">{a.portal}</span>
+              <span className="bar-portal-value" style={{ color }}>{money(a.avg)}</span>
+            </div>
+            <div className="bar-track">
+              <div className="bar-fill" style={{ width:`${(a.avg/max)*100}%`, background:color }}></div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function VariationTag({ pct }) {
+  if (Math.abs(pct) < 0.05) return <span className="variation flat">— 0%</span>;
+  const up = pct > 0;
+  return (
+    <span className={`variation ${up ? "up" : "down"}`}>
+      {up ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+}
+
+function ListingsTable({ rows, refreshing, sortDir, onToggleSort }) {
+  return (
+    <div className="table-wrap">
+      <table className="listings-table">
+        <thead>
+          <tr>
+            <th>Propiedad</th>
+            <th>Ciudad</th>
+            <th>Tipo</th>
+            <th>Portal de origen</th>
+            <th onClick={onToggleSort} style={{ cursor:"pointer" }}>
+              Precio {sortDir === "asc" ? "↑" : sortDir === "desc" ? "↓" : ""}
+            </th>
+            <th>Variación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 && (
+            <tr><td colSpan={6}><div className="empty-state">No hay propiedades que coincidan con el filtro actual.</div></td></tr>
+          )}
+          {rows.map(r => {
+            const pc = PORTAL_COLORS[r.portal] || "#64748b";
+            return (
+              <tr key={r.id} className={refreshing ? "refreshing" : ""}>
+                <td>
+                  <div className="prop-title">{r.titulo}</div>
+                  <div className="prop-sub">ID scrape #{r.id.toString().padStart(4,"0")}</div>
+                </td>
+                <td>{r.ciudad}</td>
+                <td><span className="tipo-badge">{r.tipo}</span></td>
+                <td><span className="portal-chip" style={{ color:pc, borderColor:pc+"55", background:pc+"14" }}>{r.portal}</span></td>
+                <td className="price-cell">
+                  {money(r.precio)}
+                  {r.isBest && <span className="best-tag">★ Mejor precio</span>}
+                </td>
+                <td><VariationTag pct={r.variacionPct}/></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [portales, setPortales] = useState(INITIAL_PORTALES);
+  const [listings, setListings] = useState(() => buildRows(RAW_LISTINGS));
+  const [search, setSearch] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState("");
+  const [filtroCiudad, setFiltroCiudad] = useState("");
+  const [sortDir, setSortDir] = useState(null); // null | "asc" | "desc"
+  const [refreshing, setRefreshing] = useState(false);
+
+  const derived = useMemo(() => withDerived(listings), [listings]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let rows = derived.filter(r => {
+      const matchesQuery = !q || r.ciudad.toLowerCase().includes(q) || r.tipo.toLowerCase().includes(q) || r.titulo.toLowerCase().includes(q) || r.portal.toLowerCase().includes(q);
+      const matchesTipo = !filtroTipo || r.tipo === filtroTipo;
+      const matchesCiudad = !filtroCiudad || r.ciudad === filtroCiudad;
+      return matchesQuery && matchesTipo && matchesCiudad;
+    });
+    if (sortDir === "asc") rows = [...rows].sort((a,b) => a.precio - b.precio);
+    if (sortDir === "desc") rows = [...rows].sort((a,b) => b.precio - a.precio);
+    return rows;
+  }, [derived, search, filtroTipo, filtroCiudad, sortDir]);
+
+  const toggleSort = useCallback(() => {
+    setSortDir(prev => prev === "asc" ? "desc" : prev === "desc" ? null : "asc");
+  }, []);
+
+  // ── KPIs ──
+  const totalPortales = portales.length;
+  const totalAnuncios = portales.reduce((s,p) => s + p.listings, 0);
+  const precioPromedio = derived.length ? derived.reduce((s,r) => s + r.precio, 0) / derived.length : 0;
+  const alertas = derived.filter(r => Math.abs(r.variacionPct) >= 5).length;
+
+  const handleRefresh = useCallback(() => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setTimeout(() => {
+      setListings(prev => prev.map(l => {
+        const delta = (Math.random() * 0.08 - 0.04); // -4% a +4%
+        const nuevoPrecio = Math.round((l.precio * (1 + delta)) / 5000) * 5000;
+        return { ...l, prev: l.precio, precio: nuevoPrecio };
+      }));
+      setPortales(prev => prev.map(p => {
+        if (p.status === "error") return { ...p, lastMin: p.lastMin }; // sigue caído
+        const jitter = Math.floor(Math.random() * 6) - 2;
+        return { ...p, lastMin: 0, listings: Math.max(0, p.listings + jitter) };
+      }));
+      setRefreshing(false);
+    }, 800);
+  }, [refreshing]);
+
+  return (
+    <div>
+      {/* ── HEADER ── */}
+      <header className="ss-header">
+        <div className="ss-header-left">
+          <div className="ss-logo">🔎</div>
+          <div>
+            <div className="ss-title">Scrape Scope</div>
+            <div className="ss-sub">Comparador de precios de arriendo entre portales · sin IA, solo scraping avanzado</div>
+          </div>
+        </div>
+        <div className="ss-header-right">
+          <span className="tech-pill python">Python</span>
+          <span className="tech-pill scraping">Web Scraping</span>
+          <span className="tech-pill selenium">Selenium</span>
+          <span className="tech-pill auto">Automatización</span>
+          <span className="demo-pill">DEMO</span>
+        </div>
+      </header>
+
+      <div className="ss-main">
+
+        {/* ── KPIs ── */}
+        <div className="kpi-row">
+          <KpiCard icon="🌐" value={totalPortales} label="Portales monitoreados" color="#0d9488" bg="#ecfdf5"/>
+          <KpiCard icon="📋" value={totalAnuncios.toLocaleString("es-CO")} label="Anuncios scrapeados" color="#2563eb" bg="#eff6ff" dim={refreshing}/>
+          <KpiCard icon="💰" value={money(precioPromedio)} label="Precio promedio" color="#7c3aed" bg="#f5f3ff" dim={refreshing}/>
+          <KpiCard icon="⚠️" value={alertas} label="Alertas de precio (±5%)" color="#dc2626" bg="#fef2f2" dim={refreshing}/>
+        </div>
+
+        {/* ── PORTALES + BARRAS ── */}
+        <div className="ss-grid">
+          <div className="panel">
+            <div className="panel-head">
+              <span className="panel-title">🕸️ Portales monitoreados</span>
+              <button className="refresh-btn" onClick={handleRefresh} disabled={refreshing}>
+                {refreshing ? <><span className="mini-spinner"></span> Actualizando…</> : <>⟳ Actualizar scraping</>}
+              </button>
+            </div>
+            <div className="panel-body">
+              {portales.map(p => <PortalRow key={p.id} p={p} refreshing={refreshing}/>)}
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="panel-head">
+              <span className="panel-title">📊 Precio promedio por portal</span>
+            </div>
+            <div className="panel-body">
+              <BarComparison listings={derived} refreshing={refreshing}/>
+            </div>
+          </div>
+        </div>
+
+        {/* ── TABLA COMPARATIVA ── */}
+        <div className="panel">
+          <div className="panel-head">
+            <span className="panel-title">🏠 Propiedades scrapeadas — comparación entre portales</span>
+          </div>
+          <div className="filters-bar">
+            <input
+              className="ss-input"
+              placeholder="Buscar por ciudad, tipo o título…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            <select className="ss-select" value={filtroCiudad} onChange={e => setFiltroCiudad(e.target.value)}>
+              <option value="">Todas las ciudades</option>
+              {CIUDADES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select className="ss-select" value={filtroTipo} onChange={e => setFiltroTipo(e.target.value)}>
+              <option value="">Todos los tipos</option>
+              {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <button className="sort-btn" onClick={toggleSort}>
+              Ordenar por precio {sortDir === "asc" ? "↑ menor a mayor" : sortDir === "desc" ? "↓ mayor a menor" : ""}
+            </button>
+            <span className="result-count">{filtered.length} de {derived.length} propiedades</span>
+          </div>
+          <ListingsTable rows={filtered} refreshing={refreshing} sortDir={sortDir} onToggleSort={toggleSort}/>
+        </div>
+
+        <p style={{ textAlign:"center", color:"#94a3b8", fontSize:"0.75rem", marginTop:"1.5rem" }}>
+          Modo demo — los datos son simulados y no persisten al recargar
+        </p>
+      </div>
+
+      <div className="demo-topbar">
+        <a href="../../index.html#proyectos">← Volver al portafolio</a>
+        <div className="demo-topbar-sep"></div>
+        <span className="demo-topbar-label">DEMO — datos de muestra</span>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>

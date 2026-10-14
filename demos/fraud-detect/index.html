@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fraud Detect · Demo Python</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="fraud-detect.css"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+// ─── DATOS MOCK ─────────────────────────────────────────────────────────────
+
+const FLAG_POOL = {
+  Cédula: [
+    "Fuente tipográfica inconsistente en el número de documento",
+    "Metadata de edición detectada (Photoshop/GIMP)",
+    "Hologramas de seguridad ausentes o borrosos",
+    "Documento reportado en base de datos de bloqueados",
+    "Número de documento ya usado en otro caso",
+    "Fecha de expedición posterior a la fecha del trámite",
+  ],
+  Tarjeta: [
+    "Patrón de compresión JPEG irregular alrededor del número",
+    "Los últimos 4 dígitos no coinciden con los registrados en el pago",
+    "Logo del banco con resolución inconsistente respecto al resto de la imagen",
+    "Fecha de vencimiento inválida o ya expirada",
+    "El nombre del titular no coincide con el nombre de la reserva",
+  ],
+  Incapacidad: [
+    "Certificado sin membrete oficial de EPS/IPS válido",
+    "Firma y sello del médico no verificables en el registro",
+    "Fecha de expedición posterior a la fecha de inicio de la incapacidad",
+    "Código CIE-10 no corresponde al diagnóstico descrito",
+    "Formato de fecha inconsistente con el emisor declarado",
+    "Certificado reportado previamente en otro caso con distinto paciente",
+  ],
+};
+
+function buildFlags(docType, triggeredIdx) {
+  return FLAG_POOL[docType].map((text, i) => ({ text, on: triggeredIdx.includes(i) }));
+}
+
+const rawCases = [
+  {
+    id: "4821", name: "Camila Andrea Torres", docType: "Cédula",
+    date: "10 sep 2026", risk: "Alto", score: 91, status: "Marcado como fraude",
+    reserva: "RES-88231", motivo: "Reembolso por cancelación de última hora",
+    monto: "$1.240.000 COP",
+    fields: { "Nombre OCR": "CAMILA A. TORRES G.", "N° documento": "1.020.456.331", "Fecha expedición": "02/03/2019", "Lugar expedición": "Bogotá D.C.", "Fecha nacimiento": "14/07/1994" },
+    flags: buildFlags("Cédula", [0,1,3,5]),
+  },
+  {
+    id: "4790", name: "Jhon Freddy Martínez", docType: "Tarjeta",
+    date: "08 sep 2026", risk: "Alto", score: 84, status: "Pendiente",
+    reserva: "RES-88190", motivo: "Disputa de cobro no reconocido",
+    monto: "$860.000 COP",
+    fields: { "Titular OCR": "JHON F MARTINEZ", "N° enmascarado": "**** **** **** 7742", "Banco": "Bancolombia", "Vence": "11/27", "Tipo": "Crédito" },
+    flags: buildFlags("Tarjeta", [1,2,4]),
+  },
+  {
+    id: "4774", name: "Laura Vanessa Gómez", docType: "Incapacidad",
+    date: "06 sep 2026", risk: "Alto", score: 88, status: "Pendiente",
+    reserva: "RES-88102", motivo: "Solicitud de reembolso por incapacidad médica",
+    monto: "$2.100.000 COP",
+    fields: { "Paciente": "Laura Vanessa Gómez R.", "EPS": "Sura EPS", "CIE-10": "J06.9", "Fecha inicio": "01/09/2026", "Fecha fin": "05/09/2026", "Médico tratante": "Dr. R. Salcedo" },
+    flags: buildFlags("Incapacidad", [0,1,2,5]),
+  },
+  {
+    id: "4756", name: "Andrés Felipe Ramírez", docType: "Cédula",
+    date: "04 sep 2026", risk: "Medio", score: 58, status: "Pendiente",
+    reserva: "RES-88044", motivo: "Reembolso por reserva duplicada",
+    monto: "$430.000 COP",
+    fields: { "Nombre OCR": "ANDRES F RAMIREZ P.", "N° documento": "1.098.765.432", "Fecha expedición": "22/11/2015", "Lugar expedición": "Medellín, Antioquia", "Fecha nacimiento": "09/02/1990" },
+    flags: buildFlags("Cédula", [1]),
+  },
+  {
+    id: "4732", name: "Diana Marcela Ortiz", docType: "Tarjeta",
+    date: "02 sep 2026", risk: "Medio", score: 52, status: "Pendiente",
+    reserva: "RES-87981", motivo: "Cargo duplicado en la reserva",
+    monto: "$390.000 COP",
+    fields: { "Titular OCR": "DIANA M ORTIZ", "N° enmascarado": "**** **** **** 3390", "Banco": "Davivienda", "Vence": "03/28", "Tipo": "Débito" },
+    flags: buildFlags("Tarjeta", [2]),
+  },
+  {
+    id: "4715", name: "Sebastián Herrera Cruz", docType: "Incapacidad",
+    date: "31 ago 2026", risk: "Medio", score: 61, status: "Pendiente",
+    reserva: "RES-87920", motivo: "Reembolso por incapacidad médica",
+    monto: "$780.000 COP",
+    fields: { "Paciente": "Sebastián Herrera Cruz", "EPS": "Nueva EPS", "CIE-10": "M54.5", "Fecha inicio": "27/08/2026", "Fecha fin": "30/08/2026", "Médico tratante": "Dra. P. Nieto" },
+    flags: buildFlags("Incapacidad", [3,4]),
+  },
+  {
+    id: "4698", name: "Mónica Patricia Salazar", docType: "Cédula",
+    date: "29 ago 2026", risk: "Bajo", score: 12, status: "Aprobado",
+    reserva: "RES-87844", motivo: "Reembolso por cambio de fecha del huésped",
+    monto: "$210.000 COP",
+    fields: { "Nombre OCR": "MONICA P SALAZAR V.", "N° documento": "43.221.998", "Fecha expedición": "10/05/2010", "Lugar expedición": "Cali, Valle del Cauca", "Fecha nacimiento": "03/12/1985" },
+    flags: buildFlags("Cédula", []),
+  },
+  {
+    id: "4680", name: "Julián David Castro", docType: "Tarjeta",
+    date: "27 ago 2026", risk: "Bajo", score: 8, status: "Aprobado",
+    reserva: "RES-87790", motivo: "Reembolso parcial por servicio no prestado",
+    monto: "$150.000 COP",
+    fields: { "Titular OCR": "JULIAN D CASTRO", "N° enmascarado": "**** **** **** 5521", "Banco": "BBVA", "Vence": "08/29", "Tipo": "Débito" },
+    flags: buildFlags("Tarjeta", []),
+  },
+  {
+    id: "4663", name: "Natalia Rincón Peña", docType: "Incapacidad",
+    date: "25 ago 2026", risk: "Bajo", score: 15, status: "Pendiente",
+    reserva: "RES-87703", motivo: "Reembolso por incapacidad médica",
+    monto: "$560.000 COP",
+    fields: { "Paciente": "Natalia Rincón Peña", "EPS": "Compensar EPS", "CIE-10": "A09", "Fecha inicio": "20/08/2026", "Fecha fin": "24/08/2026", "Médico tratante": "Dr. F. Uribe" },
+    flags: buildFlags("Incapacidad", []),
+  },
+  {
+    id: "4650", name: "Carlos Mario Vélez", docType: "Cédula",
+    date: "23 ago 2026", risk: "Alto", score: 79, status: "Rechazado",
+    reserva: "RES-87650", motivo: "Reembolso por disputa con el anfitrión",
+    monto: "$975.000 COP",
+    fields: { "Nombre OCR": "CARLOS M VELEZ D.", "N° documento": "79.554.221", "Fecha expedición": "18/01/2021", "Lugar expedición": "Bogotá D.C.", "Fecha nacimiento": "27/06/1979" },
+    flags: buildFlags("Cédula", [0,3,4]),
+  },
+  {
+    id: "4634", name: "Paula Ximena Buitrago", docType: "Tarjeta",
+    date: "20 ago 2026", risk: "Medio", score: 47, status: "Pendiente",
+    reserva: "RES-87581", motivo: "Cobro no reconocido por el titular",
+    monto: "$320.000 COP",
+    fields: { "Titular OCR": "PAULA X BUITRAGO", "N° enmascarado": "**** **** **** 9012", "Banco": "Banco de Bogotá", "Vence": "05/27", "Tipo": "Crédito" },
+    flags: buildFlags("Tarjeta", [4]),
+  },
+  {
+    id: "4612", name: "Wilmer Alexander Duarte", docType: "Incapacidad",
+    date: "17 ago 2026", risk: "Bajo", score: 18, status: "Aprobado",
+    reserva: "RES-87502", motivo: "Reembolso por incapacidad médica",
+    monto: "$690.000 COP",
+    fields: { "Paciente": "Wilmer Alexander Duarte", "EPS": "Sanitas EPS", "CIE-10": "K29.7", "Fecha inicio": "12/08/2026", "Fecha fin": "16/08/2026", "Médico tratante": "Dra. L. Cárdenas" },
+    flags: buildFlags("Incapacidad", [4]),
+  },
+  {
+    id: "4590", name: "Estefanía Londoño Ríos", docType: "Cédula",
+    date: "14 ago 2026", risk: "Medio", score: 55, status: "Pendiente",
+    reserva: "RES-87411", motivo: "Reembolso por reserva no utilizada",
+    monto: "$505.000 COP",
+    fields: { "Nombre OCR": "ESTEFANIA LONDOÑO R.", "N° documento": "1.128.409.771", "Fecha expedición": "05/09/2017", "Lugar expedición": "Pereira, Risaralda", "Fecha nacimiento": "19/04/1996" },
+    flags: buildFlags("Cédula", [2]),
+  },
+  {
+    id: "4571", name: "Óscar Iván Bermúdez", docType: "Tarjeta",
+    date: "11 ago 2026", risk: "Alto", score: 86, status: "Pendiente",
+    reserva: "RES-87330", motivo: "Cargo duplicado en dos reservas distintas",
+    monto: "$1.480.000 COP",
+    fields: { "Titular OCR": "OSCAR I BERMUDEZ", "N° enmascarado": "**** **** **** 6650", "Banco": "Scotiabank Colpatria", "Vence": "12/26", "Tipo": "Crédito" },
+    flags: buildFlags("Tarjeta", [0,1,2,3]),
+  },
+];
+
+const initialLog = [
+  { id: "log-seed-1", text: <>Caso <b>#4821</b> marcado como fraude por Agente</>, time: "Hace unos segundos", color: "#f87171" },
+  { id: "log-seed-2", text: <>Caso <b>#4650</b> rechazado por Agente</>, time: "Hace 2 horas", color: "#94a3b8" },
+  { id: "log-seed-3", text: <>Caso <b>#4698</b> aprobado por Agente</>, time: "Hace 5 horas", color: "#34d399" },
+  { id: "log-seed-4", text: <>Nuevo caso <b>#4571</b> ingresado al sistema</>, time: "Hace 1 día", color: "#60a5fa" },
+  { id: "log-seed-5", text: <>Caso <b>#4680</b> aprobado por Agente</>, time: "Hace 2 días", color: "#34d399" },
+];
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+
+function riskStyle(risk) {
+  if (risk === "Alto") return { bg: "#450a0a", cl: "#fca5a5" };
+  if (risk === "Medio") return { bg: "#451a03", cl: "#fcd34d" };
+  return { bg: "#052e1c", cl: "#6ee7b7" };
+}
+
+function statusStyle(status) {
+  const map = {
+    "Pendiente": { bg: "#1e293b", cl: "#94a3b8" },
+    "Aprobado": { bg: "#14532d", cl: "#86efac" },
+    "Rechazado": { bg: "#3b1d1d", cl: "#fca5a5" },
+    "Marcado como fraude": { bg: "#7f1d1d", cl: "#fecaca" },
+  };
+  return map[status] || { bg: "#1e293b", cl: "#94a3b8" };
+}
+
+function gaugeColor(score) {
+  if (score >= 70) return "#f87171";
+  if (score >= 40) return "#fbbf24";
+  return "#34d399";
+}
+
+function RiskBadge({ risk }) {
+  const { bg, cl } = riskStyle(risk);
+  return <span className="badge" style={{ background: bg, color: cl }}>{risk}</span>;
+}
+
+function StatusBadge({ status }) {
+  const { bg, cl } = statusStyle(status);
+  return <span className="badge" style={{ background: bg, color: cl }}>{status === "Marcado como fraude" ? "🚩 " : ""}{status}</span>;
+}
+
+// ─── GAUGE ──────────────────────────────────────────────────────────────────
+
+function RiskGauge({ score }) {
+  const color = gaugeColor(score);
+  const r = 54;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (score / 100) * circumference;
+  return (
+    <div className="gauge-wrap">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#1e293b" strokeWidth="12" />
+        <circle
+          cx="70" cy="70" r={r} fill="none" stroke={color} strokeWidth="12"
+          strokeDasharray={circumference} strokeDashoffset={offset}
+          strokeLinecap="round" transform="rotate(-90 70 70)"
+          style={{ transition: "stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)" }}
+        />
+        <text x="70" y="65" textAnchor="middle" fontSize="30" fontWeight="800" fill={color}>{score}</text>
+        <text x="70" y="86" textAnchor="middle" fontSize="10" fill="#64748b" letterSpacing="1">/ 100</text>
+      </svg>
+      <div className="gauge-score">
+        Score de riesgo de fraude
+        <b style={{ color }}>{score >= 70 ? "Riesgo alto" : score >= 40 ? "Riesgo medio" : "Riesgo bajo"}</b>
+      </div>
+    </div>
+  );
+}
+
+// ─── DOCUMENT PREVIEWS ──────────────────────────────────────────────────────
+
+function DocPreview({ c }) {
+  return (
+    <div className="doc-preview-wrap">
+      <div className="doc-watermark"><span>DOCUMENTO DE PRUEBA · DEMO</span></div>
+      {c.docType === "Cédula" && (
+        <div className="doc-cedula">
+          <div className="doc-cedula-top">
+            <span>REPÚBLICA DE COLOMBIA</span>
+            <span>CÉDULA DE CIUDADANÍA</span>
+          </div>
+          <div className="doc-cedula-body">
+            <div className="doc-photo">🧑</div>
+            <div className="doc-fields-mini">
+              {Object.entries(c.fields).map(([k, v]) => (
+                <div key={k}><b>{k}:</b> {v}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {c.docType === "Tarjeta" && (
+        <div className="doc-tarjeta">
+          <div className="doc-tarjeta-brand">{c.fields["Tipo"] === "Crédito" ? "CRÉDITO" : "DÉBITO"}</div>
+          <div className="doc-chip"></div>
+          <div className="doc-tarjeta-number">{c.fields["N° enmascarado"]}</div>
+          <div className="doc-tarjeta-bottom">
+            <div>TITULAR<b>{c.fields["Titular OCR"]}</b></div>
+            <div>BANCO<b>{c.fields["Banco"]}</b></div>
+            <div>VENCE<b>{c.fields["Vence"]}</b></div>
+          </div>
+        </div>
+      )}
+      {c.docType === "Incapacidad" && (
+        <div className="doc-incapacidad">
+          <div className="doc-incapacidad-top">
+            <span>{c.fields["EPS"]}</span>
+            <span>CERTIFICADO DE INCAPACIDAD</span>
+          </div>
+          <div className="doc-incapacidad-body">
+            {Object.entries(c.fields).filter(([k]) => k !== "EPS").map(([k, v]) => (
+              <div key={k}><b>{k}:</b> {v}</div>
+            ))}
+          </div>
+          <div className="doc-stamp">SELLO IPS</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── DETAIL MODAL ───────────────────────────────────────────────────────────
+
+function CaseModal({ c, onClose, onDecision }) {
+  const decided = c.status !== "Pendiente";
+  return (
+    <div className="modal-bg" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-header">
+          <span className="modal-title">Caso <span>#{c.id}</span> · {c.name}</span>
+          <button className="btn btn-outline" style={{ padding: "6px 12px", fontSize: 13 }} onClick={onClose}>✕ Cerrar</button>
+        </div>
+        <div className="modal-body">
+          <div className="detail-grid">
+            <div>
+              <div className="detail-block-title">Documento presentado · {c.docType}</div>
+              <DocPreview c={c} />
+              <div className="detail-block-title" style={{ marginTop: 16 }}>Información del caso</div>
+              <div className="card" style={{ padding: "4px 14px" }}>
+                <div className="meta-row"><span>Reserva asociada</span><span>{c.reserva}</span></div>
+                <div className="meta-row"><span>Motivo de la disputa</span><span>{c.motivo}</span></div>
+                <div className="meta-row"><span>Monto en disputa</span><span>{c.monto}</span></div>
+                <div className="meta-row"><span>Fecha de radicación</span><span>{c.date}</span></div>
+                <div className="meta-row"><span>Estado actual</span><span><StatusBadge status={c.status} /></span></div>
+              </div>
+            </div>
+
+            <div>
+              <div className="detail-block-title" style={{ textAlign: "center" }}>Riesgo calculado</div>
+              <div className="card">
+                <RiskGauge score={c.score} />
+              </div>
+              <div className="detail-block-title" style={{ marginTop: 16 }}>
+                Indicadores de fraude analizados ({c.flags.filter(f => f.on).length}/{c.flags.length} detectados)
+              </div>
+              <div>
+                {c.flags.map((f, i) => (
+                  <div key={i} className={`flag-item ${f.on ? "on" : "off"}`}>
+                    <span className="flag-icon">{f.on ? "🚩" : "✅"}</span>
+                    <span>{f.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {decided && (
+            <div className="decision-note" style={{ background: "#0b1120", color: statusStyle(c.status).cl, border: `1px solid ${statusStyle(c.status).cl}30` }}>
+              Este caso ya fue procesado: <StatusBadge status={c.status} />
+            </div>
+          )}
+
+          <div className="action-row">
+            <button className="btn btn-approve" disabled={c.status === "Aprobado"} onClick={() => onDecision(c.id, "Aprobado")}>
+              ✔ Aprobar
+            </button>
+            <button className="btn btn-reject" disabled={c.status === "Rechazado"} onClick={() => onDecision(c.id, "Rechazado")}>
+              ✕ Rechazar
+            </button>
+            <button className="btn btn-fraud" disabled={c.status === "Marcado como fraude"} onClick={() => onDecision(c.id, "Marcado como fraude")}>
+              🚩 Marcar como fraude
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── APP ────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [cases, setCases] = useState(rawCases);
+  const [log, setLog] = useState(initialLog);
+  const [search, setSearch] = useState("");
+  const [riskFilter, setRiskFilter] = useState("Todos");
+  const [statusFilter, setStatusFilter] = useState("Todos");
+  const [selectedId, setSelectedId] = useState(null);
+  const [logCounter, setLogCounter] = useState(0);
+
+  const normalize = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  const filtered = useMemo(() => {
+    const q = normalize(search.trim());
+    return cases.filter(c => {
+      const matchesQ = !q || normalize(c.name).includes(q) || c.id.includes(q);
+      const matchesRisk = riskFilter === "Todos" || c.risk === riskFilter;
+      const matchesStatus = statusFilter === "Todos" || c.status === statusFilter;
+      return matchesQ && matchesRisk && matchesStatus;
+    });
+  }, [cases, search, riskFilter, statusFilter]);
+
+  const kpis = useMemo(() => {
+    const total = cases.length;
+    const abiertos = cases.filter(c => c.status === "Pendiente").length;
+    const fraude = cases.filter(c => c.status === "Marcado como fraude").length;
+    const ok = cases.filter(c => c.status === "Aprobado").length;
+    const tasa = total ? Math.round((fraude / total) * 100) : 0;
+    return { abiertos, fraude, ok, tasa };
+  }, [cases]);
+
+  const selected = cases.find(c => c.id === selectedId) || null;
+
+  function handleDecision(id, newStatus) {
+    setCases(prev => prev.map(c => c.id === id ? { ...c, status: newStatus } : c));
+    const verb = newStatus === "Aprobado" ? "aprobado" : newStatus === "Rechazado" ? "rechazado" : "marcado como fraude";
+    const color = newStatus === "Aprobado" ? "#34d399" : newStatus === "Rechazado" ? "#94a3b8" : "#f87171";
+    setLogCounter(n => n + 1);
+    setLog(prev => [
+      { id: `log-${id}-${Date.now()}`, text: <>Caso <b>#{id}</b> {verb} por Agente</>, time: "Hace unos segundos", color },
+      ...prev,
+    ].slice(0, 8));
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="header-left">
+          <div className="header-logo">🛡️</div>
+          <div>
+            <div className="header-title">Fraud Detect</div>
+            <div className="header-sub">Panel de casos de verificación documental · Detección de fraude en disputas y reembolsos</div>
+          </div>
+        </div>
+        <div className="header-right">
+          <span className="tech-pill python">Python</span>
+          <span className="tech-pill ocr">OCR</span>
+          <span className="tech-pill opencv">OpenCV</span>
+          <span className="tech-pill fraud">Detección de Fraude</span>
+          <span className="demo-pill">DEMO</span>
+        </div>
+      </header>
+
+      <main className="main-content">
+        <div className="page-title" style={{ marginTop: 4 }}>Casos de verificación</div>
+        <p className="page-sub">Revisión de documentos soporte (cédulas, tarjetas e incapacidades) presentados en disputas de reservas y reembolsos.</p>
+
+        <div className="kpi-row">
+          <div className="stat-card">
+            <div className="stat-label">Casos abiertos</div>
+            <div className="stat-value" style={{ color: "#60a5fa" }}>{kpis.abiertos}</div>
+            <div className="stat-sub">Pendientes de revisión</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Fraude detectado</div>
+            <div className="stat-value" style={{ color: "#f87171" }}>{kpis.fraude}</div>
+            <div className="stat-sub">Casos marcados como fraude</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Verificados OK</div>
+            <div className="stat-value" style={{ color: "#34d399" }}>{kpis.ok}</div>
+            <div className="stat-sub">Aprobados por el agente</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Tasa de fraude</div>
+            <div className="stat-value" style={{ color: "#fbbf24" }}>{kpis.tasa}%</div>
+            <div className="stat-sub">Sobre el total de casos</div>
+          </div>
+        </div>
+
+        <div className="toolbar">
+          <input
+            className="search-input"
+            placeholder="Buscar por nombre o número de caso…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+          <select className="select-input" value={riskFilter} onChange={e => setRiskFilter(e.target.value)}>
+            <option value="Todos">Todos los riesgos</option>
+            <option value="Alto">Riesgo Alto</option>
+            <option value="Medio">Riesgo Medio</option>
+            <option value="Bajo">Riesgo Bajo</option>
+          </select>
+          <select className="select-input" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="Todos">Todos los estados</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Aprobado">Aprobado</option>
+            <option value="Rechazado">Rechazado</option>
+            <option value="Marcado como fraude">Marcado como fraude</option>
+          </select>
+        </div>
+
+        <div className="card case-table-wrap">
+          <table className="case-table">
+            <thead>
+              <tr>
+                <th>Caso #</th>
+                <th>Cliente</th>
+                <th>Documento</th>
+                <th>Fecha</th>
+                <th>Riesgo</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map(c => (
+                <tr key={c.id} onClick={() => setSelectedId(c.id)}>
+                  <td className="case-id">#{c.id}</td>
+                  <td className="case-name">{c.name}</td>
+                  <td className="case-doctype">{c.docType}</td>
+                  <td>{c.date}</td>
+                  <td><RiskBadge risk={c.risk} /></td>
+                  <td><StatusBadge status={c.status} /></td>
+                  <td className="row-arrow">→</td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr className="empty-row"><td colSpan="7">No se encontraron casos con esos filtros.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="card activity-card">
+          <div className="activity-title">Actividad reciente · Registro de auditoría</div>
+          <div>
+            {log.map(item => (
+              <div key={item.id} className="activity-item">
+                <div className="activity-dot" style={{ background: item.color }}></div>
+                <div>
+                  <div className="activity-text">{item.text}</div>
+                  <div className="activity-time">{item.time}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      {selected && (
+        <CaseModal c={selected} onClose={() => setSelectedId(null)} onDecision={handleDecision} />
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
