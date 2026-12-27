@@ -6,6 +6,10 @@
   <title>Nicoll Tamara Rengifo Rojas — Software Developer</title>
   <meta name="description" content="Portafolio de Nicoll Tamara Rengifo Rojas, desarrolladora de software." />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="extras.css" />
+  <link rel="stylesheet" href="fun.css" />
+  <link rel="stylesheet" href="people.css" />
+  <link rel="stylesheet" href="deck.css" />
 </head>
 <body>
 
@@ -14,20 +18,19 @@
   <!-- ─── NAV ─────────────────────────────────────────────── -->
   <nav>
     <a href="#hero" class="nav-logo">NR<span>.</span></a>
-    <ul class="nav-links">
+    <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav-menu"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="nav-menu">
       <li><a href="#sobre-mi">Sobre mí</a></li>
       <li><a href="#skills">Skills</a></li>
       <li><a href="#proyectos">Proyectos</a></li>
       <li><a href="#contacto" class="nav-cta">Contacto</a></li>
+      <li><button type="button" class="palette-open">Buscar Ctrl K</button></li>
     </ul>
   </nav>
 
   <!-- ─── HERO ─────────────────────────────────────────────── -->
   <section id="hero">
-    <div id="cursor-spotlight" aria-hidden="true"></div>
-    <div class="hero-particles" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
+    <canvas id="vector-field" aria-hidden="true"></canvas>
     <div class="hero-content">
       <div class="hero-text">
         <div class="hero-badge">Disponible para proyectos</div>
@@ -35,7 +38,7 @@
         <p class="hero-subtitle"><strong>Desarrolladora Profesional</strong> · <span id="typewriter" class="typewriter-text"></span><span class="typewriter-cursor" aria-hidden="true"></span></p>
         <p class="hero-description">
           Construyo <strong>soluciones profesionales</strong> con IA integrada — desde sistemas de
-          <strong>automatización de RRHH con Talent Intelligence</strong> hasta chatbots con
+          <strong>automatización de RRHH con TalentFlow</strong> hasta chatbots con
           <strong>n8n + búsqueda vectorial</strong> y dashboards editoriales en React.
         </p>
         <div class="hero-buttons">
@@ -96,6 +99,7 @@
         </div>
       </div>
     </div>
+    <p class="hero-hint" aria-hidden="true">Mueve el cursor y busca los vecinos más cercanos de mi stack</p>
   </section>
 
   <div class="wave-sep" aria-hidden="true" style="background:#0b1121">
@@ -118,7 +122,7 @@
             Soy Nicoll Tamara, desarrolladora de software especializada en construir productos
             que combinan <strong>interfaces modernas en React</strong> con <strong>inteligencia
             artificial integrada</strong>. Lideré el desarrollo de
-            <strong>Talent Intelligence</strong>, un sistema profesional de automatización de
+            <strong>TalentFlow</strong>, un sistema profesional de automatización de
             RRHH con matching semántico por IA; y construí CMS editoriales, email builders y
             chatbots con n8n que usan búsqueda vectorial (RAG) para respuestas contextualmente
             relevantes — proyectos reales para empresas, con demos funcionales.
@@ -149,7 +153,7 @@
             </div>
             <div class="timeline-item">
               <div class="timeline-year">2025</div>
-              <div class="timeline-desc"><strong>Talent Intelligence:</strong> sistema completo de RRHH con matching semántico y bot de prefiltro en WhatsApp.</div>
+              <div class="timeline-desc"><strong>TalentFlow:</strong> sistema completo de RRHH con matching semántico y bot de prefiltro en WhatsApp.</div>
             </div>
             <div class="timeline-item">
               <div class="timeline-year">2026</div>
@@ -268,6 +272,9 @@
         <h2>Stack & Tecnologías</h2>
         <p>De interfaces React a modelos de lenguaje y visión por computadora — el stack completo.</p>
       </div>
+      <div class="ribbon" aria-hidden="true">
+        <div class="ribbon-track"><span>React</span><span>Python</span><span>FastAPI</span><span>n8n</span><span>RAG</span><span>GPT-4o</span><span>pgvector</span><span>OpenCV</span><span>JavaScript</span><span>Selenium</span></div>
+      </div>
       <div class="skills-grid">
         <div class="skill-category cat-frontend">
           <div class="skill-category-title">
@@ -339,10 +346,15 @@
         <h2>Lo que he construido</h2>
         <p>Demos interactivos con datos de muestra para que puedas explorar cada proyecto.</p>
       </div>
+      <div class="project-filters" role="group" aria-label="Filtrar proyectos">
+        <button type="button" data-filter="all" aria-pressed="true">Todos <span>8</span></button>
+        <button type="button" data-filter="si" aria-pressed="false">Con IA <span>7</span></button>
+        <button type="button" data-filter="no" aria-pressed="false">Sin IA <span>1</span></button>
+      </div>
       <div class="projects-grid">
 
-        <!-- Proyecto 3: Talent Intelligence -->
-        <article class="project-card">
+        <!-- Proyecto 3: TalentFlow -->
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -485,7 +497,7 @@
             <h3>TalentFlow</h3>
             <p>Sistema de reclutamiento con <strong>matching semántico por IA</strong>: análisis de CVs con LLM, embeddings vectoriales (pgvector), ranking por similitud coseno y <strong>bot de prefiltro en WhatsApp</strong> con preguntas configurables por vacante.</p>
             <div class="project-links">
-              <a href="demos/talent/index.html" class="btn-demo" target="_blank">
+              <a href="demos/talent/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -493,8 +505,8 @@
           </div>
         </article>
 
-        <!-- Proyecto 4: Campaign Email Builder -->
-        <article class="project-card">
+        <!-- Proyecto 4: Inbox Lab -->
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -535,7 +547,7 @@
                 <!-- ── TOPBAR ── -->
                 <rect x="62" width="418" height="36" fill="#ffffff"/>
                 <rect x="62" y="36" width="418" height="1" fill="#e8edf3"/>
-                <text x="74" y="16" font-size="11" font-weight="800" fill="#1a2332">Campaign Email Builder</text>
+                <text x="74" y="16" font-size="11" font-weight="800" fill="#1a2332">Inbox Lab</text>
                 <text x="74" y="29" font-size="6.5" fill="#64748b">Dashboard · MCR Carros</text>
                 <!-- Badge -->
                 <rect x="368" y="9" width="68" height="16" rx="5" fill="#fff8f0" stroke="#fde68a" stroke-width="0.5"/>
@@ -656,7 +668,7 @@
             <h3>Inbox Lab</h3>
             <p>Plataforma de email marketing con <strong>editor HTML visual</strong>, calendario IA, plantillas por marca y <strong>sincronización con ActiveCampaign</strong>. Soporte multimarca (MCR / VIS) con toggle en tiempo real y generación de contenido con GPT-4o.</p>
             <div class="project-links">
-              <a href="demos/emails/index.html" class="btn-demo" target="_blank">
+              <a href="demos/emails/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -665,7 +677,7 @@
         </article>
 
         <!-- Proyecto 5: Chatbot IA — n8n + Embeddings -->
-        <article class="project-card">
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -840,7 +852,7 @@
             <h3>Chatbot IA — n8n + Embeddings Vectoriales</h3>
             <p>Demo de chatbot conversacional para renta de autos, estilo Kayak. Simula un <strong>flujo n8n completo</strong>: Webhook → OpenAI Embeddings → Vector Search (pgvector) → GPT-4o → Respuesta. Consulta una knowledge base con datos de rentas, promociones, destinos y blogs, mostrando la <strong>similitud coseno</strong> de cada documento recuperado.</p>
             <div class="project-links">
-              <a href="demos/chatbot/index.html" class="btn-demo" target="_blank">
+              <a href="demos/chatbot/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -849,7 +861,7 @@
         </article>
 
         <!-- Proyecto 6: Reconocimiento Facial de Emociones -->
-        <article class="project-card">
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -1037,7 +1049,7 @@
             <h3>Reconocimiento Facial de Emociones</h3>
             <p>Proyecto de grado en Python. Detecta emociones en tiempo real por cámara usando <strong>MediaPipe (68 landmarks) + DeepFace/FER2013</strong>, y genera una <strong>conversación empática adaptada</strong> al estado afectivo del usuario. Pensado como asistente de bienestar emocional.</p>
             <div class="project-links">
-              <a href="demos/emociones/index.html" class="btn-demo" target="_blank">
+              <a href="demos/emociones/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -1046,7 +1058,7 @@
         </article>
 
         <!-- Proyecto 2: Redactoria — Dashboard de Landing Pages -->
-        <article class="project-card">
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -1219,13 +1231,13 @@
             <div class="project-tags">
               <span class="project-tag">React</span>
               <span class="project-tag">JavaScript</span>
-              <span class="project-tag">Lucide Icons</span>
-              <span class="project-tag">useMemo</span>
+              <span class="project-tag">IA generativa</span>
+              <span class="project-tag">SEO</span>
             </div>
-            <h3>Redactoria — Dashboard de LPs</h3>
-            <p>Dashboard administrativo para gestión de Landing Pages. Incluye <strong>stats en tiempo real</strong>, filtros por estado/prioridad/asignado, tabla interactiva con acciones, y modales para crear, editar, asignar y eliminar proyectos. Datos de muestra totalmente funcionales.</p>
+            <h3>Redactoria — Landing Pages con IA</h3>
+            <p>Plataforma para crear landing pages <strong>generadas con IA</strong> según el SEO, los beneficios y lo que cada página necesite: se genera completa, por bloque o por fila, con revisión y anotaciones. Incluye dashboard con estados, prioridad y asignación.</p>
             <div class="project-links">
-              <a href="demos/redactoria/index.html" class="btn-demo" target="_blank">
+              <a href="demos/redactoria/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -1234,7 +1246,7 @@
         </article>
 
         <!-- Proyecto 1: Dashboard de Blogs -->
-        <article class="project-card">
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -1315,7 +1327,7 @@
             <h3>Sistema de Gestión de Blogs</h3>
             <p>CMS editorial con 2 vistas: <strong>dashboard</strong> de artículos con filtros, estados y asignación de redactores; y <strong>editor IA</strong> con árbol de estructura, generación de contenido por sección, modo oscuro y FAQs automáticas.</p>
             <div class="project-links">
-              <a href="demos/blog/index.html" class="btn-demo" target="_blank">
+              <a href="demos/blog/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -1324,7 +1336,7 @@
         </article>
 
         <!-- Proyecto 7: Fraud Detect -->
-        <article class="project-card">
+        <article class="project-card" data-ia="si">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -1398,7 +1410,7 @@
             <h3>Fraud Detect</h3>
             <p>Herramienta de verificación documental creada a solicitud del equipo de soporte: analiza cédulas, tarjetas e incapacidades que suben los usuarios para detectar indicios de <strong>fraude en disputas por reservas y reembolsos</strong>, asignando un score de riesgo y dejando trazabilidad de cada caso revisado.</p>
             <div class="project-links">
-              <a href="demos/fraud-detect/index.html" class="btn-demo" target="_blank">
+              <a href="demos/fraud-detect/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -1407,7 +1419,7 @@
         </article>
 
         <!-- Proyecto 8: Scrape Scope -->
-        <article class="project-card">
+        <article class="project-card" data-ia="no">
           <div class="mockup-browser">
             <div class="mockup-bar">
               <span class="mockup-dot red"></span>
@@ -1486,7 +1498,7 @@
             <h3>Scrape Scope</h3>
             <p>Scraper que recorre distintos portales de arriendo y consolida los resultados para <strong>comparar precios entre plataformas</strong> por tipo de propiedad y ubicación. Sin IA: solo scraping avanzado, con manejo de paginación, anti-bloqueo y normalización de datos.</p>
             <div class="project-links">
-              <a href="demos/scrape-scope/index.html" class="btn-demo" target="_blank">
+              <a href="demos/scrape-scope/index.html" class="btn-demo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Ver Demo
               </a>
@@ -1494,6 +1506,22 @@
           </div>
         </article>
 
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CÓMO FUNCIONA ─────────────────────────────────────── -->
+  <section id="como-funciona">
+    <div class="section-inner">
+      <div class="section-header">
+        <h2>Cómo funciona por dentro</h2>
+        <p>Elige un proyecto y sigue el recorrido de los datos, paso a paso.</p>
+      </div>
+      <div class="flow-panel">
+        <div class="flow-tabs" role="group" aria-label="Proyecto"></div>
+        <div class="flow-track"></div>
+        <p class="flow-detail"></p>
+        <button type="button" class="flow-play">Pausar</button>
       </div>
     </div>
   </section>
@@ -1584,7 +1612,16 @@
     <p>Diseñada con <em class="footer-heart"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-label="amor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></em> en Bogotá · <strong>Nicoll Tamara Rengifo Rojas</strong> · 2026</p>
   </footer>
 
+  <dialog id="palette" aria-label="Buscar en el portafolio">
+    <input type="text" placeholder="Busca una sección o una demo" aria-label="Buscar" autocomplete="off" />
+    <ul></ul>
+  </dialog>
+
   <script src="main.js"></script>
+  <script src="extras.js"></script>
+  <script src="fun.js"></script>
+  <script src="people.js"></script>
+  <script src="deck.js"></script>
 
   <!-- ─── VERSION SWITCHER ─────────────────────────────────────── -->
   <div id="vsw-widget">

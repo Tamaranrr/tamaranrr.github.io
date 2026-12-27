@@ -1,0 +1,146 @@
+/* ─── Nicoll programando ───────────────────────────────────── */
+.avatar-stage { position: relative; width: 180px; margin: 0 auto 1.25rem; }
+.avatar-circle { width: 180px; height: 180px; margin: 0; overflow: hidden; border: 3px solid #f472b6; }
+.dev-girl { width: 100%; height: 100%; margin: 0; display: block; }
+.dev-girl .head { transform-origin: 80px 100px; animation: nod 4s ease-in-out infinite; }
+@keyframes nod { 0%, 100% { rotate: -3deg; } 50% { rotate: 3.5deg; translate: 0 2px; } }
+.dev-girl .hair-back { transform-origin: 80px 30px; animation: sway 3s ease-in-out infinite; }
+@keyframes sway { 50% { rotate: 2.5deg; } }
+.dev-girl .arm { animation: typing 0.28s ease-in-out infinite alternate; }
+.dev-girl .arm-r { animation-delay: -0.28s; }
+@keyframes typing { to { translate: 0 -5px; } }
+.dev-girl .eyes { transform-origin: 80px 72px; animation: blink 3.6s infinite; }
+.dev-girl .look { transition: transform 0.12s; }
+.dev-girl .mouth { transform-origin: 80px 90px; animation: giggle 5s ease-in-out infinite; }
+@keyframes giggle { 0%, 70%, 100% { scale: 1; } 80%, 90% { scale: 1.1 1.35; } }
+.dev-girl .screen-glow { animation: glow 0.9s ease-in-out infinite alternate; }
+.dev-girl .logo-heart { transform-box: fill-box; transform-origin: center; animation: beat 1s ease-in-out infinite; }
+@keyframes beat { 30% { scale: 1.35; } }
+.dev-girl .steam { animation: steam 2s ease-in-out infinite; }
+@keyframes steam { from { translate: 0 6px; opacity: 0; } 40% { opacity: 1; } to { translate: 0 -8px; opacity: 0; } }
+
+.code-bit {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #f9a8d4;
+  pointer-events: none;
+  opacity: 0;
+  animation: fly-out 4s ease-out infinite;
+  animation-delay: calc(var(--i) * 0.8s);
+  --x: -110px;
+}
+.code-bit:nth-of-type(even) { --x: 100px; color: #a5b4fc; }
+.code-bit:nth-of-type(3) { --x: -120px; }
+.code-bit:nth-of-type(4) { --x: 115px; }
+@keyframes fly-out {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  20% { opacity: 1; }
+  100% { opacity: 0; translate: var(--x) -130px; scale: 1.3; rotate: 25deg; }
+}
+
+/* ─── Personitas ───────────────────────────────────────────── */
+.wave-sep { overflow-x: clip; overflow-y: visible; }
+.wave-sep .actor { position: absolute; left: 0; bottom: 4px; width: 52px; height: 70px; cursor: pointer; line-height: 0; }
+.wave-sep .actor svg { width: 100%; height: 100%; overflow: visible; scale: var(--dir, 1) 1; }
+.limb { transform-origin: 26px 48px; }
+.arm-back, .arm-front { transform-origin: 26px 33px; }
+
+.actor[data-mode="walk"] .leg-front, .actor[data-mode="walk"] .arm-back { animation: swing 0.6s ease-in-out infinite alternate; }
+.actor[data-mode="walk"] .leg-back, .actor[data-mode="walk"] .arm-front { animation: swing 0.6s ease-in-out -0.6s infinite alternate; }
+.actor[data-mode="run"] .leg-front, .actor[data-mode="run"] .arm-back { animation: swing-run 0.26s ease-in-out infinite alternate; }
+.actor[data-mode="run"] .leg-back, .actor[data-mode="run"] .arm-front { animation: swing-run 0.26s ease-in-out -0.26s infinite alternate; }
+.actor[data-mode="walk"] .bob { animation: bounce 0.3s ease-in-out infinite alternate; }
+.actor[data-mode="run"] .bob { animation: bounce 0.13s ease-in-out infinite alternate; rotate: 8deg; transform-origin: 26px 60px; }
+.actor[data-mode="wave"] .arm-front { animation: hello 0.3s ease-in-out infinite alternate; }
+.actor[data-mode="dance"] .bob { animation: groove 0.4s ease-in-out infinite alternate; transform-origin: 26px 64px; }
+.actor[data-mode="dance"] .arm-front { animation: hello 0.4s ease-in-out infinite alternate; }
+.actor[data-mode="dance"] .arm-back { animation: cheer 0.4s ease-in-out infinite alternate; }
+.actor[data-mode="jump"] .arm-front { rotate: -140deg; }
+.actor[data-mode="jump"] .arm-back { rotate: 140deg; }
+.actor[data-mode="jump"] .leg-front { rotate: -35deg; }
+.actor[data-mode="jump"] .leg-back { rotate: 40deg; }
+@keyframes swing { from { rotate: 28deg; } to { rotate: -28deg; } }
+@keyframes swing-run { from { rotate: 55deg; } to { rotate: -55deg; } }
+@keyframes bounce { to { translate: 0 -4px; } }
+@keyframes hello { from { rotate: -125deg; } to { rotate: -175deg; } }
+@keyframes cheer { from { rotate: 125deg; } to { rotate: 175deg; } }
+@keyframes groove { from { rotate: -13deg; } to { rotate: 13deg; translate: 0 -6px; } }
+
+.paw-a, .paw-b { transform-box: fill-box; transform-origin: top; }
+.actor[data-mode="walk"] .paw-a { animation: swing 0.4s ease-in-out infinite alternate; }
+.actor[data-mode="walk"] .paw-b { animation: swing 0.4s ease-in-out -0.4s infinite alternate; }
+.actor[data-mode="run"] .paw-a, .actor[data-mode="jump"] .paw-a { animation: swing-run 0.18s ease-in-out infinite alternate; }
+.actor[data-mode="run"] .paw-b, .actor[data-mode="jump"] .paw-b { animation: swing-run 0.18s ease-in-out -0.18s infinite alternate; }
+.tail { transform-origin: 14px 48px; animation: swish 0.7s ease-in-out infinite alternate; }
+@keyframes swish { from { rotate: -18deg; } to { rotate: 24deg; } }
+
+.ponytail { transform-origin: 18px 14px; animation: swish 0.35s ease-in-out infinite alternate; }
+.face { animation: blink-face 3s infinite; transform-origin: 30px 19px; }
+@keyframes blink-face { 0%, 93%, 100% { scale: 1; } 96% { scale: 1 0.2; } }
+.balloons { transform-origin: 26px 49px; animation: swish 1.2s ease-in-out infinite alternate; }
+.flag { transform-origin: 27px 20px; animation: flutter 0.25s ease-in-out infinite alternate; }
+@keyframes flutter { to { transform: skewY(12deg) scaleX(0.85); } }
+
+/* Patineta: piernas quietas y brazos en equilibrio */
+.actor.on-board .leg-front, .actor.on-board .leg-back { animation: none !important; rotate: 0deg; }
+.actor.on-board .bob { animation: none !important; rotate: 6deg; translate: 0 -6px; }
+.actor.on-board .arm-front { animation: none !important; rotate: -70deg; }
+.actor.on-board .arm-back { animation: none !important; rotate: 70deg; }
+.board { position: absolute; left: 6px; bottom: 2px; width: 40px; height: 5px; border-radius: 5px; background: #f59e0b; }
+.board::before, .board::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+.board::before { left: 5px; }
+.board::after { right: 5px; }
+.actor.on-board[data-mode="jump"] .board { animation: kickflip 0.5s linear infinite; }
+@keyframes kickflip { to { transform: rotate3d(1, 0, 0, 360deg); } }
+
+/* ─── Astronauta, estrellas y cometa ───────────────────────── */
+#quote-strip { position: relative; overflow: hidden; }
+.quote-strip-inner { position: relative; z-index: 1; }
+.astronaut { position: absolute; width: 96px; height: 108px; overflow: visible; animation: orbit 16s linear infinite; }
+@keyframes orbit {
+  0% { left: -12%; top: 55%; rotate: 25deg; }
+  22% { left: 10%; top: 4%; rotate: -10deg; }
+  45% { left: 45%; top: -2%; rotate: 15deg; }
+  62% { left: 80%; top: 8%; rotate: 360deg; }
+  78% { left: 86%; top: 58%; rotate: 345deg; }
+  100% { left: 112%; top: 30%; rotate: 385deg; }
+}
+.flame { transform-origin: 37px 78px; animation: burn 0.12s ease-in-out infinite alternate; }
+@keyframes burn { to { scale: 0.75 1.35; opacity: 0.8; } }
+.kick { transform-box: fill-box; transform-origin: top; animation: swing 0.7s ease-in-out infinite alternate; }
+.kick-b { animation-delay: -0.7s; }
+.salute { transform-origin: 71px 62px; animation: salute 0.5s ease-in-out infinite alternate; }
+@keyframes salute { from { rotate: 15deg; } to { rotate: 60deg; } }
+.star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: twinkle 1.5s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.05; scale: 0.6; } to { opacity: 0.9; scale: 1.5; } }
+.comet {
+  position: absolute;
+  top: -10px; left: 70%;
+  width: 120px; height: 2px;
+  background: linear-gradient(90deg, #fff, transparent);
+  rotate: -35deg;
+  opacity: 0;
+  animation: fall 5s ease-in infinite;
+}
+@keyframes fall { 0%, 70% { translate: 0 0; opacity: 0; } 75% { opacity: 1; } 100% { translate: -360px 250px; opacity: 0; } }
+
+@media (max-width: 640px) {
+  .wave-sep .actor { width: 38px; height: 51px; }
+  .board { scale: 0.75; transform-origin: left bottom; }
+  .astronaut { width: 60px; height: 68px; opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-bit, .comet { display: none; }
+  .astronaut { left: 84%; top: 8%; }
+}

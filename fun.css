@@ -1,0 +1,87 @@
+.ico, .float-icon svg, .header-icon svg, .flow-dot svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes bob { 50% { translate: 0 -10px; } }
+@keyframes wave-hand { 0%, 60%, 100% { rotate: 0deg; } 70%, 90% { rotate: -35deg; } 80% { rotate: -10deg; } }
+@keyframes type { 50% { translate: 0 -5px; } }
+.blink { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+
+/* ─── Íconos flotantes ─────────────────────────────────────── */
+.float-icon {
+  position: absolute;
+  z-index: 1;
+  width: 48px; height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(99,102,241,0.14);
+  border: 1px solid rgba(129,140,248,0.3);
+  color: #c4b5fd;
+  pointer-events: none;
+  animation: bob 4s ease-in-out infinite, tilt 7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.7s);
+}
+@keyframes tilt { 0%, 100% { rotate: -10deg; } 50% { rotate: 10deg; } }
+
+/* ─── Ícono de cada título ─────────────────────────────────── */
+.header-icon {
+  width: 58px; height: 58px;
+  margin: 0 auto 0.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(139,92,246,0.35);
+  animation: jelly 2.8s ease-in-out infinite;
+}
+.header-icon svg { width: 28px; height: 28px; }
+@keyframes jelly {
+  0%, 70%, 100% { transform: scale(1) rotate(0); }
+  76% { transform: scale(1.18, 0.82); }
+  84% { transform: scale(0.88, 1.12) rotate(-8deg); }
+  92% { transform: scale(1.05, 0.95) rotate(5deg); }
+}
+
+/* ─── Astronauta y avión ───────────────────────────────────── */
+#contacto { position: relative; overflow: hidden; }
+.plane {
+  position: absolute;
+  top: 12%;
+  left: -60px;
+  width: 42px; height: 42px;
+  animation: cruise 14s linear infinite;
+}
+@keyframes cruise {
+  0% { left: -60px; translate: 0 0; rotate: 0deg; }
+  25% { translate: 0 30px; rotate: 14deg; }
+  50% { translate: 0 -10px; rotate: -12deg; }
+  75% { translate: 0 24px; rotate: 10deg; }
+  100% { left: 105%; translate: 0 0; rotate: 0deg; }
+}
+.plane.fly { animation: cruise 1.6s cubic-bezier(0.5, 0, 0.8, 0.4); }
+
+.confetti {
+  position: fixed;
+  z-index: 2147483500;
+  width: 8px; height: 12px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.hero-hint { left: 50%; translate: -50% 0; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .float-icon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plane { display: none; }
+}

@@ -1,0 +1,254 @@
+/* ─── CÓMO FUNCIONA ─────────────────────────────────────────── */
+#como-funciona { background: #fff; }
+
+.flow-panel {
+  background: radial-gradient(ellipse at 85% 0%, #24164a 0%, #0b1121 60%);
+  border-radius: 24px;
+  padding: 2rem;
+  color: #e2e8f0;
+}
+.flow-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.flow-tabs button, .flow-play {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.4rem 0.9rem;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: transparent;
+  color: rgba(255,255,255,0.65);
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.flow-tabs button[aria-pressed="true"] {
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  border-color: transparent;
+  color: #fff;
+}
+
+.flow-track {
+  --count: 5;
+  --progress: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+  margin: 3rem 0 2rem;
+}
+.flow-line {
+  position: absolute;
+  top: 25px;
+  left: calc(50% / var(--count));
+  right: calc(50% / var(--count));
+  height: 2px;
+  background: rgba(255,255,255,0.12);
+}
+.flow-line::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--progress) * 100%);
+  background: linear-gradient(90deg, #818cf8, #f472b6);
+  transition: width 0.7s cubic-bezier(0.6, 0, 0.2, 1);
+}
+/* El "paquete de datos" que viaja por la línea */
+.flow-line::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: calc(var(--progress) * 100% - 5px);
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 14px 5px rgba(244,114,182,0.8);
+  z-index: 1;
+  transition: left 0.7s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+@keyframes node-in { from { opacity: 0; scale: 0.4; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 rgba(244,114,182,0.7); } to { box-shadow: 0 0 0 16px rgba(244,114,182,0); } }
+
+.flow-node {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: rgba(255,255,255,0.45);
+  animation: node-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(var(--i) * 80ms);
+}
+.flow-dot {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: #141d2e;
+  border: 2px solid rgba(255,255,255,0.14);
+  transition: rotate 0.4s, scale 0.4s, background 0.4s, border-color 0.4s, color 0.4s;
+}
+.flow-title { font-size: 0.85rem; font-weight: 600; text-align: center; padding: 0 0.25rem; }
+.flow-node.done { color: #c7d2fe; }
+.flow-node.done .flow-dot { border-color: #818cf8; color: #c7d2fe; }
+.flow-node.current { color: #fff; }
+.flow-node.current .flow-dot {
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  border-color: transparent;
+  color: #fff;
+  scale: 1.15;
+  rotate: 360deg;
+  animation: ring 1.2s ease-out infinite;
+}
+
+@keyframes pop { from { opacity: 0; translate: 0 10px; filter: blur(6px); } }
+.flow-detail { text-align: center; font-size: 1.1rem; min-height: 3.4rem; }
+.flow-detail.pop { animation: pop 0.45s ease-out; }
+.flow-play { display: block; margin: 0.5rem auto 0; }
+
+/* ─── CINTA DE TECNOLOGÍAS ──────────────────────────────────── */
+.ribbon {
+  overflow: hidden;
+  margin: -1.5rem 0 3rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.ribbon-track { display: flex; width: max-content; will-change: transform; }
+.ribbon-track span {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  padding-right: 2.5rem;
+  color: var(--text);
+}
+.ribbon-track span:nth-child(even) { color: transparent; -webkit-text-stroke: 1.5px #8b5cf6; }
+
+/* ─── FRASE ILUMINADA ───────────────────────────────────────── */
+.quote-text .word { opacity: 0.14; transition: opacity 0.35s; }
+.quote-text .word.lit { opacity: 1; }
+.quote-text .word:not(.accent) { background: none; -webkit-text-fill-color: #f1f5f9; }
+
+/* ─── SCROLL: línea de tiempo y títulos ─────────────────────── */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes grow-line { from { scale: 1 0; } }
+    .about-timeline::before {
+      transform-origin: top;
+      animation: grow-line linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 55%;
+    }
+    @keyframes title-wipe { from { clip-path: inset(0 100% 0 0); letter-spacing: 0.08em; } }
+    .section-header h2 {
+      animation: title-wipe linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+}
+
+/* ─── TARJETAS 3D ───────────────────────────────────────────── */
+.project-card { transform-style: preserve-3d; }
+.project-card::after {
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(167,139,250,0.22), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.project-card:hover::after { left: 0; opacity: 1; }
+.mockup-content { cursor: pointer; }
+
+/* ─── CORTINA AL ABRIR DEMO ─────────────────────────────────── */
+@keyframes curtain { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+@keyframes curtain-title { from { opacity: 0; scale: 0.85; } }
+.demo-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 2rem;
+  background: linear-gradient(135deg, #4338ca, #0b1121 45%, #9d174d);
+  color: #fff;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  font-weight: 800;
+  animation: curtain 0.6s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+.demo-curtain span { animation: curtain-title 0.4s 0.2s ease-out backwards; }
+
+/* ─── PALETA DE COMANDOS ────────────────────────────────────── */
+.palette-open {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.3rem 0.7rem;
+}
+.nav-links { align-items: center; }
+
+#palette {
+  margin: 12vh auto auto;
+  width: min(92vw, 520px);
+  padding: 0;
+  border: 1px solid rgba(129,140,248,0.35);
+  border-radius: 16px;
+  background: #0f172a;
+  color: #e2e8f0;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+}
+#palette::backdrop { background: rgba(11,17,33,0.55); backdrop-filter: blur(6px); }
+@keyframes palette-in { from { opacity: 0; scale: 0.94; translate: 0 -12px; } }
+#palette[open] { animation: palette-in 0.2s ease-out; }
+#palette input {
+  width: 100%;
+  font: inherit;
+  padding: 1rem 1.25rem;
+  background: transparent;
+  color: #fff;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  outline: none;
+}
+#palette ul { list-style: none; max-height: 45vh; overflow-y: auto; padding: 0.5rem; }
+#palette li { padding: 0.6rem 0.75rem; border-radius: 8px; cursor: pointer; font-size: 0.92rem; }
+#palette li:hover { background: rgba(255,255,255,0.06); }
+#palette li.selected { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; }
+#palette li.empty { cursor: default; color: #94a3b8; }
+
+@keyframes toast-in { from { opacity: 0; translate: -50% 12px; } }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  z-index: 3000;
+  background: #0f172a;
+  color: #fff;
+  padding: 0.7rem 1.2rem;
+  border-radius: 100px;
+  font-size: 0.88rem;
+  animation: toast-in 0.25s ease-out;
+}
+
+.hero-text h1 span { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .flow-panel { padding: 1.5rem 1rem; }
+  .flow-track { grid-template-columns: 1fr; gap: 1rem; margin-top: 2rem; }
+  .flow-line { display: none; }
+  .flow-node { flex-direction: row; text-align: left; }
+  .flow-title { text-align: left; }
+}

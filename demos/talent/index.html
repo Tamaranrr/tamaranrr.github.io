@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Talent Intelligence — Demo Interactivo</title>
+  <title>TalentFlow — Demo Interactivo</title>
   <link rel="stylesheet" href="talent.css" />
+  <link rel="stylesheet" href="../shared.css" />
 </head>
 <body>
 <div id="root"></div>
@@ -203,7 +204,7 @@ const activities = [
 ];
 
 const waMessages = [
-  { from: "bot", text: "¡Hola! 👋 Soy el asistente de *Talent Intelligence*. Encontramos tu perfil y queremos conocerte mejor para la vacante de *Desarrollador Full Stack*. ¿Tienes un momento?", delay: 0 },
+  { from: "bot", text: "¡Hola! 👋 Soy el asistente de *TalentFlow*. Encontramos tu perfil y queremos conocerte mejor para la vacante de *Desarrollador Full Stack*. ¿Tienes un momento?", delay: 0 },
   { from: "user", text: "¡Hola! Sí, claro.", delay: 1200 },
   { from: "bot", text: "¡Perfecto! Voy a hacerte 4 preguntas rápidas. Primera: ¿Tienes experiencia con *Python* y *FastAPI*?", delay: 2400 },
   { from: "user", text: "Sí, tengo 2 años trabajando con Python y FastAPI en proyectos de APIs REST.", delay: 3800 },
@@ -683,7 +684,7 @@ function WhatsAppView() {
           <div className="wa-chat-header">
             <div style={{ width:38, height:38, background:"#25d366", borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18 }}>🤖</div>
             <div>
-              <div style={{ fontSize:14, fontWeight:700, color:"#fff" }}>Talent Intelligence Bot</div>
+              <div style={{ fontSize:14, fontWeight:700, color:"#fff" }}>TalentFlow Bot</div>
               <div style={{ fontSize:12, color:"#25d366" }}>En línea</div>
             </div>
             <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:6 }}>
@@ -809,7 +810,7 @@ function StackView() {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">¿Cómo funciona Talent Intelligence?</h1>
+        <h1 className="page-title">¿Cómo funciona TalentFlow?</h1>
         <p className="page-sub">Descripción del stack tecnológico y las capacidades del sistema</p>
       </div>
 

@@ -1,3 +1,5 @@
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // ─── Scroll progress bar ─────────────────────────────────────
 const progressBar = document.getElementById('scroll-progress');
 if (progressBar) {
@@ -8,27 +10,29 @@ if (progressBar) {
 }
 
 // ─── Active nav link on scroll ───────────────────────────────
-const sections  = document.querySelectorAll('section[id]');
-const navLinks  = document.querySelectorAll('.nav-links a');
-new IntersectionObserver(
+const navLinks = document.querySelectorAll('.nav-links a');
+const navObs = new IntersectionObserver(
   (entries) => entries.forEach((e) => {
-    if (e.isIntersecting) {
-      const id = e.target.id;
-      navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${id}`));
-    }
+    if (!e.isIntersecting) return;
+    navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${e.target.id}`));
   }),
-  { threshold: 0.35 }
-).observe ? sections.forEach((s) => {
-  new IntersectionObserver(
-    (entries) => entries.forEach((e) => {
-      if (e.isIntersecting) {
-        const id = e.target.id;
-        navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${id}`));
-      }
-    }),
-    { threshold: 0.35 }
-  ).observe(s);
-}) : null;
+  { rootMargin: '-45% 0px -50% 0px' }
+);
+document.querySelectorAll('section[id]').forEach((s) => navObs.observe(s));
+
+// ─── Mobile menu ──────────────────────────────────────────────
+const navToggle = document.querySelector('.nav-toggle');
+const navMenu = document.getElementById('nav-menu');
+function setMenu(open) {
+  navToggle.setAttribute('aria-expanded', String(open));
+  navToggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  navMenu.classList.toggle('open', open);
+}
+if (navToggle && navMenu) {
+  navToggle.addEventListener('click', () => setMenu(navToggle.getAttribute('aria-expanded') !== 'true'));
+  navMenu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+}
 
 // ─── Typewriter effect ────────────────────────────────────────
 const typewriterEl = document.getElementById('typewriter');
@@ -49,17 +53,88 @@ if (typewriterEl) {
   type();
 }
 
-// ─── Cursor spotlight in hero ─────────────────────────────────
-const spotlight   = document.getElementById('cursor-spotlight');
-const heroSection = document.getElementById('hero');
-if (spotlight && heroSection) {
-  heroSection.addEventListener('mousemove', (e) => {
-    const r = heroSection.getBoundingClientRect();
-    spotlight.style.left    = (e.clientX - r.left) + 'px';
-    spotlight.style.top     = (e.clientY - r.top)  + 'px';
-    spotlight.style.opacity = '1';
-  }, { passive: true });
-  heroSection.addEventListener('mouseleave', () => { spotlight.style.opacity = '0'; });
+// ─── Hero vector field: nearest neighbours to the cursor ──────
+const field = document.getElementById('vector-field');
+if (field) {
+  const hero = field.parentElement;
+  const ctx = field.getContext('2d');
+  // Label positions are fractions of the hero, kept near the edges so they don't cover the text
+  const labels = [
+    ['React', .52, .16], ['Python', .93, .22], ['n8n', .58, .84], ['RAG', .95, .72],
+    ['OpenCV', .72, .09], ['FastAPI', .78, .91], ['pgvector', .50, .52], ['GPT-4o', .60, .30],
+  ];
+  let w = 0, h = 0, points = [], pointer = null, running = false;
+
+  function setup() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = hero.clientWidth;
+    h = hero.clientHeight;
+    field.width = w * dpr;
+    field.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const make = (x, y, label) => ({ x, y, label, ox: x, oy: y, phase: Math.random() * 6.28 });
+    const count = Math.min(110, Math.round((w * h) / 11000));
+    points = Array.from({ length: count }, () => make(Math.random() * w, Math.random() * h));
+    if (w > 900) labels.forEach(([t, x, y]) => points.push(make(x * w, y * h, t)));
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    points.forEach((p) => {
+      p.x = p.ox + Math.sin(t / 2600 + p.phase) * 14;
+      p.y = p.oy + Math.cos(t / 3100 + p.phase) * 14;
+    });
+    // Without a pointer the query point wanders on its own
+    const q = pointer || { x: w * (.62 + Math.sin(t / 5200) * .25), y: h * (.5 + Math.sin(t / 3700) * .3) };
+    const near = points
+      .map((p) => ({ p, d: Math.hypot(p.x - q.x, p.y - q.y) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 7)
+      .filter((n) => n.d < 260);
+    near.forEach(({ p, d }) => {
+      ctx.strokeStyle = `rgba(244,114,182,${0.55 * (1 - d / 260)})`;
+      ctx.beginPath();
+      ctx.moveTo(q.x, q.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    const hits = new Set(near.map((n) => n.p));
+    ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+    points.forEach((p) => {
+      const hit = hits.has(p);
+      ctx.fillStyle = hit ? '#f9a8d4' : 'rgba(129,140,248,0.45)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, hit ? 3.5 : p.label ? 3 : 1.6, 0, 6.29);
+      ctx.fill();
+      if (p.label) {
+        ctx.fillStyle = hit ? '#ffffff' : 'rgba(199,210,254,0.55)';
+        ctx.fillText(p.label, p.x + 8, p.y + 4);
+      }
+    });
+  }
+
+  function loop(t) {
+    if (!running) return;
+    if (!field.closest('.screen:not(.active)')) draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  setup();
+  window.addEventListener('resize', () => { setup(); draw(0); });
+  if (reduceMotion) {
+    draw(0);
+  } else {
+    hero.addEventListener('pointermove', (e) => {
+      const r = hero.getBoundingClientRect();
+      pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => { pointer = null; });
+    new IntersectionObserver(([entry]) => {
+      const was = running;
+      running = entry.isIntersecting;
+      if (running && !was) requestAnimationFrame(loop);
+    }).observe(hero);
+  }
 }
 
 // ─── Animated stat counters ───────────────────────────────────
@@ -108,31 +183,37 @@ if (countEl) {
 }
 
 // ─── Scroll-reveal animations ─────────────────────────────────
-const revealEls = document.querySelectorAll(
-  '.project-card, .skill-category, .highlight-item, .timeline-item, .stat-item, .reveal'
-);
-const revealObs = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        const siblings = Array.from(entry.target.parentElement?.children ?? []);
-        const idx = siblings.indexOf(entry.target);
-        setTimeout(() => {
-          entry.target.style.opacity    = '1';
-          entry.target.style.transform  = 'translateY(0) scale(1)';
-        }, Math.min(idx * 80, 400));
-        revealObs.unobserve(entry.target);
-      }
+if (!reduceMotion) {
+  const revealObs = new IntersectionObserver(
+    (entries) => entries.forEach(({ isIntersecting, target }) => {
+      if (!isIntersecting) return;
+      revealObs.unobserve(target);
+      const idx = Array.from(target.parentElement.children).indexOf(target);
+      const delay = Math.min(idx * 80, 400);
+      setTimeout(() => target.classList.add('is-visible'), delay);
+      setTimeout(() => target.classList.remove('reveal-init', 'is-visible'), delay + 650);
+    }),
+    { threshold: 0.08 }
+  );
+  document.querySelectorAll('.project-card, .skill-category, .highlight-item, .timeline-item, .stat-item, .reveal')
+    .forEach((el) => { el.classList.add('reveal-init'); revealObs.observe(el); });
+}
+
+// ─── Project filters ──────────────────────────────────────────
+const filterButtons = document.querySelectorAll('.project-filters button');
+const projectCards = document.querySelectorAll('.project-card[data-ia]');
+projectCards.forEach((card, i) => { card.style.viewTransitionName = `project-${i}`; });
+filterButtons.forEach((button) => button.addEventListener('click', () => {
+  const update = () => {
+    filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    projectCards.forEach((card) => {
+      card.hidden = button.dataset.filter !== 'all' && card.dataset.ia !== button.dataset.filter;
+      card.classList.remove('reveal-init', 'is-visible');
     });
-  },
-  { threshold: 0.08 }
-);
-revealEls.forEach((el) => {
-  el.style.opacity   = '0';
-  el.style.transform = 'translateY(26px) scale(0.98)';
-  el.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
-  revealObs.observe(el);
-});
+  };
+  if (document.startViewTransition && !reduceMotion) document.startViewTransition(update);
+  else update();
+}));
 
 // ─── Contact form ─────────────────────────────────────────────
 document.getElementById('contact-form')?.addEventListener('submit', (e) => {
