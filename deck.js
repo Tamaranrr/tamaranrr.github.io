@@ -1,8 +1,10 @@
 // Modo pantallas: cada sección ocupa la pantalla y se pasa con un giro 3D.
 // Usa `reduceMotion` y `runCounters` de main.js
 (() => {
-  const roomy = window.matchMedia('(min-width: 860px) and (min-height: 560px) and (pointer: fine)').matches;
-  if (!roomy || reduceMotion) return;
+  // Con muy poca altura (celular acostado) se deja la página normal
+  if (!window.matchMedia('(min-height: 520px)').matches || reduceMotion) return;
+  const narrow = window.matchMedia('(max-width: 859px)');
+  const nav = document.querySelector('nav');
 
   const button = (className, text, label) => {
     const node = document.createElement('button');
@@ -57,7 +59,10 @@
   const contact = screens.at(-1);
   const footer = document.querySelector('footer');
   if (footer) contact.scroller.append(footer);
-  document.querySelector('nav').after(deck);
+  nav.after(deck);
+  const setTop = () => deck.style.setProperty('--nav-h', `${nav.offsetHeight}px`);
+  setTop();
+  window.addEventListener('resize', setTop);
   document.documentElement.classList.add('has-deck');
   document.querySelectorAll('.reveal-init').forEach((el) => el.classList.remove('reveal-init'));
 
@@ -91,6 +96,7 @@
       item.screen.inert = i !== current;
     });
     s.scroller.scrollTop = 0;
+    document.documentElement.dataset.screen = s.id;
     [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === current)));
     navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${s.id}`));
     next.classList.toggle('up', current === screens.length - 1);
@@ -144,6 +150,32 @@
     }
   });
 
+  // ─── Deslizar con el dedo ───────────────────────────────────
+  let touch = null;
+  deck.addEventListener('touchstart', (e) => {
+    const scroller = screens[current].scroller;
+    touch = e.touches.length > 1 || e.target.closest('input, textarea') ? null : {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      // Solo se cambia de pantalla si al empezar no quedaba contenido por ver
+      canDown: canScroll(scroller, 1),
+      canUp: canScroll(scroller, -1),
+    };
+  }, { passive: true });
+  deck.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.x;
+    const dy = e.changedTouches[0].clientY - touch.y;
+    const { canDown, canUp } = touch;
+    touch = null;
+    if (screens[current].id === 'proyectos' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      focusCard(active + (dx < 0 ? 1 : -1));
+    } else if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      if (dy < 0 && !canDown) go(current + 1);
+      if (dy > 0 && !canUp) go(current - 1);
+    }
+  }, { passive: true });
+
   // ─── Carrusel 3D de proyectos ───────────────────────────────
   const stage = document.querySelector('.projects-grid');
   const cards = [...stage.querySelectorAll('.project-card')];
@@ -194,7 +226,7 @@
     cards.forEach((c) => { c.style.height = 'auto'; });
     const tallest = Math.max(...cards.map((c) => c.offsetHeight));
     cards.forEach((c) => { c.style.height = '100%'; });
-    const space = window.innerHeight - 64 - 300;
+    const space = window.innerHeight - nav.offsetHeight - (narrow.matches ? 250 : 300);
     const zoom = Math.max(0.62, Math.min(1, space / tallest));
     stage.style.height = `${tallest}px`;
     stage.style.scale = String(zoom);
@@ -247,6 +279,8 @@
       const content = section.querySelector(':scope > :is(.section-inner, .hero-content, .stats-bar-inner, .quote-strip-inner)');
       if (!content) return;
       content.style.zoom = '';
+      // En pantallas angostas encoger dejaría la letra ilegible: se desliza
+      if (narrow.matches) return;
       const style = getComputedStyle(section);
       const extra = [...scroller.children].filter((c) => c !== section).reduce((h, c) => h + c.offsetHeight, 0);
       const space = scroller.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - extra - 60;

@@ -1622,50 +1622,5 @@
   <script src="fun.js"></script>
   <script src="people.js"></script>
   <script src="deck.js"></script>
-
-  <!-- ─── VERSION SWITCHER ─────────────────────────────────────── -->
-  <div id="vsw-widget">
-    <button id="vsw-toggle" type="button" aria-label="Cambiar versión del portafolio" aria-expanded="false">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-    </button>
-    <div id="vsw-panel" role="menu">
-      <p id="vsw-title">Versiones</p>
-      <a href="index.html" class="vsw-link vsw-current" aria-current="page">✦ Original</a>
-      <a href="retro.html" class="vsw-link">Retro</a>
-      <a href="futurista.html" class="vsw-link">Futurista</a>
-      <a href="aesthetic.html" class="vsw-link">Aesthetic</a>
-    </div>
-  </div>
-  <style>
-    #vsw-widget, #vsw-widget *{box-sizing:border-box;}
-    #vsw-widget{position:fixed;right:20px;bottom:20px;z-index:2147483000;font-family:Arial,Helvetica,sans-serif;}
-    #vsw-toggle{width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .2s ease;}
-    #vsw-toggle:hover{transform:scale(1.07);}
-    #vsw-panel{position:absolute;right:0;bottom:64px;min-width:180px;background:#111827;border-radius:14px;padding:10px;box-shadow:0 12px 32px rgba(0,0,0,.4);display:none;flex-direction:column;gap:4px;}
-    #vsw-panel.vsw-open{display:flex;}
-    #vsw-title{color:#9ca3af;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:2px 8px 6px;}
-    .vsw-link{display:block;padding:9px 12px;border-radius:9px;color:#e5e7eb !important;text-decoration:none !important;font-size:13.5px;font-weight:600;transition:background .15s ease;}
-    .vsw-link:hover{background:rgba(255,255,255,.08);}
-    .vsw-current{background:rgba(255,255,255,.12);color:#fff !important;}
-    @media (max-width:480px){#vsw-widget{right:14px;bottom:14px;} #vsw-toggle{width:46px;height:46px;}}
-  </style>
-  <script>
-  (function(){
-    var btn=document.getElementById('vsw-toggle');
-    var panel=document.getElementById('vsw-panel');
-    if(!btn||!panel)return;
-    btn.addEventListener('click',function(e){
-      e.stopPropagation();
-      var open=panel.classList.toggle('vsw-open');
-      btn.setAttribute('aria-expanded', open?'true':'false');
-    });
-    document.addEventListener('click',function(e){
-      if(!panel.contains(e.target) && e.target!==btn){
-        panel.classList.remove('vsw-open');
-        btn.setAttribute('aria-expanded','false');
-      }
-    });
-  })();
-  </script>
 </body>
 </html>

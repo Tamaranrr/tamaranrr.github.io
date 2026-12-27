@@ -1,7 +1,7 @@
 .view-toggle {
   position: fixed;
-  right: 84px;
-  bottom: 28px;
+  right: 16px;
+  bottom: 24px;
   z-index: 1400;
   font: 600 0.78rem system-ui, sans-serif;
   padding: 0.5rem 0.9rem;
@@ -17,7 +17,7 @@ html.has-deck { scroll-behavior: auto; }
 
 #deck {
   position: fixed;
-  inset: 64px 0 0;
+  inset: var(--nav-h, 64px) 0 0;
   perspective: 1600px;
   overflow: clip;
   background: #05070f;
@@ -42,7 +42,7 @@ html.has-deck { scroll-behavior: auto; }
   position: relative;
   z-index: 1;
   height: 100%;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
@@ -222,11 +222,13 @@ html.has-deck nav, .has-deck #deck * { backdrop-filter: none !important; -webkit
 .has-deck .section-header p { margin-top: 0.25rem; }
 .has-deck .screen-scroll > section { padding-block: 1rem; }
 
+@media (min-width: 860px) {
 .has-deck .hero-content { grid-template-columns: minmax(0, 1fr) minmax(250px, 340px); gap: 2rem; text-align: left; }
 .has-deck .hero-visual { order: 0; }
 .has-deck .hero-buttons { justify-content: flex-start; }
 .has-deck .hero-description { margin: 0 0 1.75rem; }
 .has-deck .hero-text h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); }
+}
 .has-deck .screen-hero .screen-scroll > section { padding-top: 1rem; }
 
 .about-tabs { display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 1.25rem; }
@@ -258,7 +260,7 @@ html.has-deck nav, .has-deck #deck * { backdrop-filter: none !important; -webkit
   transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.35s, visibility 0s 0.5s;
 }
 .has-deck #sobre-mi .about-panel.shown { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; animation: none; }
-.has-deck #sobre-mi .about-highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+@media (min-width: 860px) { .has-deck #sobre-mi .about-highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; } }
 .has-deck #sobre-mi .about-timeline { padding-left: 2.5rem; }
 .has-deck #sobre-mi .about-timeline::before { left: 1.5rem; top: 1.75rem; height: calc(100% - 3.5rem); }
 .has-deck #sobre-mi .about-timeline .timeline-item::before { left: -1.27rem; }
@@ -267,10 +269,39 @@ html.has-deck nav, .has-deck #deck * { backdrop-filter: none !important; -webkit
 .has-deck .ribbon { margin: -0.5rem 0 1.25rem; }
 .has-deck .ribbon-track span { font-size: 2.2rem; }
 
-.has-deck .contact-wrapper { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media (min-width: 860px) { .has-deck .contact-wrapper { grid-template-columns: 1fr 1fr; gap: 1.5rem; } }
 .has-deck .contact-link { padding: 0.6rem 0.9rem; }
 .has-deck .contact-form { padding: 1.25rem; gap: 0.65rem; }
 .has-deck .form-group textarea { min-height: 70px; }
 
 .has-deck #hero { min-height: 100%; padding: 1rem 5% 2rem; }
 .has-deck .screen-contacto footer { padding-bottom: 3.5rem; }
+
+/* ─── Celular ──────────────────────────────────────────────── */
+.screen-proyectos .projects-grid { touch-action: pan-y; }
+@media (max-width: 859px) {
+  .view-toggle { bottom: 20px; font-size: 0.7rem; padding: 0.4rem 0.7rem; }
+  .deck-next { left: 12px; bottom: 14px; width: 42px; height: 42px; }
+  .deck-dots { right: 4px; gap: 8px; }
+  .deck-dot { width: 8px; height: 8px; border-width: 1.5px; }
+  .deck-dot[aria-current="true"] { height: 24px; }
+  .orb-a { width: 110px; height: 110px; left: 0; top: 8%; }
+  .orb-b { width: 64px; height: 64px; right: 4%; top: 16%; }
+  .screen-scroll { padding-bottom: 72px; }
+  .has-deck .hero-hint { display: none; }
+  .has-deck .section-header h2 { font-size: 1.7rem; }
+  .has-deck .section-header p { font-size: 0.92rem; }
+  .has-deck #sobre-mi .about-panel { padding: 1.1rem 1.15rem; }
+  .about-tabs { gap: 0.35rem; }
+  .about-tabs button { font-size: 0.8rem; padding: 0.5rem 0.85rem; }
+  .screen-stats-bar .stat-item { padding: 1.4rem 0.5rem; }
+  .screen-stats-bar .stat-number { font-size: 2.8rem; }
+  .screen-proyectos .section-header p { display: none; }
+  .has-deck .projects-grid .project-card { width: min(330px, 80vw); }
+  .has-deck .project-card p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; flex: none; overflow: hidden; }
+  .has-deck .project-card p + * { margin-top: auto; }
+  /* El botón de vista solo en Inicio, para que no tape controles */
+  .has-deck:not([data-screen="hero"]) .view-toggle { display: none; }
+  .has-deck #hero .hero-text { order: 0; text-align: center; }
+  .has-deck #hero .hero-visual { order: 1; }
+}
