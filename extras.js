@@ -52,7 +52,7 @@
     ],
     'Fraud Detect': [
       ['Documento', 'El usuario sube cédula, tarjeta o incapacidad.'],
-      ['OCR', 'Se extraen los datos del documento.'],
+      ['OCR', 'La API de documentos lee el archivo y extrae los datos.'],
       ['Indicadores', 'Se buscan señales de alteración.'],
       ['Riesgo', 'El caso recibe un puntaje de riesgo.'],
       ['Decisión', 'El agente aprueba, rechaza o marca fraude.'],
